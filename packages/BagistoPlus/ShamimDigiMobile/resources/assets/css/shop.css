@@ -96,6 +96,8 @@ img.lazy {
 .sh-digi-product-card__body {
   position: relative;
   display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   min-height: 172px;
   padding: 12px;
   gap: 7px;
@@ -103,16 +105,17 @@ img.lazy {
 }
 
 .sh-digi-product-card__name {
-  display: -webkit-box;
-  overflow: hidden;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
   min-height: 45px;
+  white-space: normal;
+  overflow-wrap: anywhere;
   color: inherit;
   font-size: 15px;
   font-weight: 700;
   line-height: 1.6;
   text-decoration: none;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
 }
 
 .sh-digi-product-card__facts {

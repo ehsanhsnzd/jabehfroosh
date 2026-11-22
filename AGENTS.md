@@ -176,6 +176,25 @@ php artisan db:seed              # Seed database
 - **Do not add/remove composer dependencies without approval.**
 - **Do not create documentation files unless explicitly requested.**
 
+## Production Deployment and Cron Commands
+
+- Before proposing server commands, read the actual scripts and trace the complete path: fetch, merge, deployment, migrations, cache refresh, and worker restart. Git pull alone does not guarantee deployment.
+- Automatic pull scripts must explicitly invoke the deployment script that runs migrations. Do not rely solely on an implicit Git hook. Prevent the hook and explicit call from deploying twice.
+- Check failure behavior for unavailable GitHub, no new commits, local changes or diverged branches, and failed deployment or migrations. A failed deployment must remain retryable even when the next fetch has no new commits. Never automatically reset, clean, or overwrite live changes.
+- Preserve existing cron jobs, prevent overlapping runs, bound network operations, and record execution output. Do not put a timeout around a deployment that could interrupt a migration.
+- For installing or repairing server automation, provide one complete replacement command block rather than requiring the user to assemble fragments, unless they explicitly request a diff.
+- State exactly what was verified locally and what actually ran on the server. Never claim server deployment or migration success without observing its result; identify any untested assumptions.
+
+## Learn from Corrections Without Being Asked
+
+- When the user corrects a substantive mistake, or an omitted check causes a meaningful problem, proactively update this project's existing AGENTS.md during the same task, before the final response. Do not wait for the user to request documentation or repeat the correction.
+- Record the reusable cause, a concrete preventive action, and how to verify it. Check existing instructions first and strengthen or consolidate them instead of adding duplicates. Keep entries concise and relevant to this repository; do not store secrets, blame, conversation transcripts, or temporary incident details.
+- Apply the new rule to the current repair and briefly report what was recorded. Recording a lesson does not replace fixing and verifying the actual problem, and does not justify claiming that future mistakes are impossible.
+
+## Storefront Text Layout
+
+- For product title wrapping, verify computed styles inside the actual mobile carousel as well as the category grid: carousel `white-space: nowrap` can be inherited, and grid tracks can expand to text width. Use normal whitespace, shrinkable tracks, and an overflow-wrap fallback; remove line clamping when the full title is requested. Check long Persian titles and unbroken codes at mobile and desktop widths, then build and publish the theme assets and verify the served CSS.
+
 ## Validation Checklist (Before Marking Complete)
 
 1. `vendor/bin/pint --dirty` — no style violations
