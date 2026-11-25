@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CatalogRegionController;
+use App\Http\Controllers\CategoryDirectoryController;
 use App\Http\Controllers\CustomerOtpController;
 use App\Http\Controllers\NeshanAddressController;
 use Illuminate\Support\Facades\Route;
@@ -16,6 +17,10 @@ Route::middleware(['shop', PreventRequestsDuringMaintenance::class])->controller
     Route::get('/blog', 'index')->name('shop.blog.index');
     Route::get('/blog/{slug}', 'show')->name('shop.blog.show');
 });
+
+Route::middleware(['shop', PreventRequestsDuringMaintenance::class])
+    ->get('/categories', CategoryDirectoryController::class)
+    ->name('shop.categories.directory');
 
 Route::middleware(['shop', PreventRequestsDuringMaintenance::class])->prefix('customer/login/otp')->group(function () {
     Route::post('send', [CustomerOtpController::class, 'send'])->middleware('throttle:5,1')->name('shop.customer.otp.send');

@@ -51,7 +51,7 @@
 
     $showCategoriesTab = true;
     $categoriesTabTitle = 'دسته‌بندی';
-    $categoriesTabUrl = route('shop.search.index');
+    $categoriesTabUrl = route('shop.categories.directory');
     $categoriesTabImage = null;
 
     // Second tab (Brand)
@@ -70,10 +70,6 @@
         $catTitle = $ms->get('categories_tab_title');
         if (! empty($catTitle)) {
             $categoriesTabTitle = $catTitle;
-        }
-        $catUrl = $ms->get('categories_tab_url');
-        if (! empty($catUrl)) {
-            $categoriesTabUrl = url($catUrl);
         }
         $catImg = $ms->get('categories_tab_image');
         if (! empty($catImg)) {
@@ -106,7 +102,7 @@
     <nav class="sh-digi-tabs-wrap" aria-label="دسته‌بندی محصولات">
         <div class="sh-digi-tabs" role="list">
             @if ($showCategoriesTab)
-                <a href="{{ $categoriesTabUrl }}" class="sh-digi-tab" aria-label="{{ $categoriesTabTitle }}" role="listitem">
+                <a href="{{ $categoriesTabUrl }}" @class(['sh-digi-tab', 'sh-digi-tab--active' => request()->routeIs('shop.categories.directory')]) aria-label="{{ $categoriesTabTitle }}" @if (request()->routeIs('shop.categories.directory')) aria-current="page" @endif>
                     <span class="sh-digi-tab__icon" aria-hidden="true">
                         @if (!empty($categoriesTabImage))
                             <img src="{{ $categoriesTabImage }}" alt="{{ $categoriesTabTitle }}">

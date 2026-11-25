@@ -60,7 +60,10 @@ if ! flock -n 9; then
 fi
 
 printf 'Deploying %s with %s\n' "$app_root" "$php_bin"
+"$php_bin" scripts/verify-theme-assets.php packages/BagistoPlus/ShamimDigiMobile/public/themes/shop/shamim-digi-mobile
 "$php_bin" artisan optimize:clear --no-interaction
+"$php_bin" artisan vendor:publish --tag=shamim-digi-mobile-assets --force --no-interaction
+"$php_bin" scripts/verify-theme-assets.php
 "$php_bin" artisan migrate --force --no-interaction
 "$php_bin" artisan indexer:index --type=flat --mode=full --no-interaction
 "$php_bin" artisan optimize --no-interaction

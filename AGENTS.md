@@ -184,6 +184,7 @@ php artisan db:seed              # Seed database
 - Preserve existing cron jobs, prevent overlapping runs, bound network operations, and record execution output. Do not put a timeout around a deployment that could interrupt a migration.
 - For installing or repairing server automation, provide one complete replacement command block rather than requiring the user to assemble fragments, unless they explicitly request a diff.
 - State exactly what was verified locally and what actually ran on the server. Never claim server deployment or migration success without observing its result; identify any untested assumptions.
+- Ship Vite manifests and every referenced hashed asset in the same commit. Verify the committed snapshot (including newly generated, untracked files), not just the working tree. Deployment must verify package assets before publishing, publish them before warming caches, and verify public assets afterward. For live CSS checks, require `Content-Type: text/css`; a 200 response containing Laravel HTML is a missing asset, not success.
 
 ## Learn from Corrections Without Being Asked
 
@@ -194,6 +195,7 @@ php artisan db:seed              # Seed database
 ## Storefront Text Layout
 
 - For product title wrapping, verify computed styles inside the actual mobile carousel as well as the category grid: carousel `white-space: nowrap` can be inherited, and grid tracks can expand to text width. Use normal whitespace, shrinkable tracks, and an overflow-wrap fallback; remove line clamping when the full title is requested. Check long Persian titles and unbroken codes at mobile and desktop widths, then build and publish the theme assets and verify the served CSS.
+- In Blade-hosted Vue templates, use `v-on:error` for image error handlers because `@error` is a Blade validation directive. Verify an HTTP 200 render and production Vue compilation before checking layout.
 
 ## Validation Checklist (Before Marking Complete)
 

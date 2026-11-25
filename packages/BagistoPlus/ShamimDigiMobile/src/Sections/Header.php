@@ -56,7 +56,7 @@ class Header extends BladeSection
 
                 Checkbox::make('show_categories_tab', 'نمایش تب دسته‌بندی در نوار بالای موبایل')->default(true),
                 Text::make('categories_tab_title', 'عنوان تب دسته‌بندی')->default('دسته‌بندی'),
-                Link::make('categories_tab_url', 'لینک تب دسته‌بندی')->default('/search'),
+                Link::make('categories_tab_url', 'لینک تب دسته‌بندی')->default('/categories'),
                 Image::make('categories_tab_image', 'تصویر تب دسته‌بندی (اختیاری)')->info('در صورت انتخاب، به جای آیکون پیش‌فرض دسته‌بندی نمایش داده می‌شود'),
 
                 Checkbox::make('show_brand_tab', 'نمایش تب برند (لوگو) در نوار بالای موبایل')->default(true),
