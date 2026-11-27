@@ -196,6 +196,7 @@ php artisan db:seed              # Seed database
 
 - For product title wrapping, verify computed styles inside the actual mobile carousel as well as the category grid: carousel `white-space: nowrap` can be inherited, and grid tracks can expand to text width. Use normal whitespace, shrinkable tracks, and an overflow-wrap fallback; remove line clamping when the full title is requested. Check long Persian titles and unbroken codes at mobile and desktop widths, then build and publish the theme assets and verify the served CSS.
 - In Blade-hosted Vue templates, use `v-on:error` for image error handlers because `@error` is a Blade validation directive. Verify an HTTP 200 render and production Vue compilation before checking layout.
+- Size the category directory to the measured top edge of the mobile bottom navigation instead of subtracting fixed padding. Guard optional template refs before observing them; verify the workspace bottom meets the navigation top after header changes and viewport resizing.
 
 ## Validation Checklist (Before Marking Complete)
 

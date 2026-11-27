@@ -23,18 +23,18 @@
     @pushOnce('scripts')
         <script type="text/x-template" id="v-category-directory-template">
             <section class="sh-directory" dir="rtl" ref="directory" aria-label="دسته‌بندی محصولات">
-                <header class="sh-directory__heading" ref="heading">
-                    <div>
-                        <span class="sh-directory__eyebrow">برای هر محصول، یک بسته‌بندی</span>
-                        <h1>دسته‌بندی محصولات</h1>
-                    </div>
-                    <label class="sh-directory__search">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>
-                        <input type="search" v-model="query" placeholder="جستجو در دسته‌بندی‌ها…" aria-label="جستجو در دسته‌بندی‌ها" autocomplete="off">
-                    </label>
-                </header>
+{{--                <header class="sh-directory__heading" ref="heading">--}}
+{{--                    <div>--}}
+{{--                        <span class="sh-directory__eyebrow">برای هر محصول، یک بسته‌بندی</span>--}}
+{{--                        <h1>دسته‌بندی محصولات</h1>--}}
+{{--                    </div>--}}
+{{--                    <label class="sh-directory__search">--}}
+{{--                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>--}}
+{{--                        <input type="search" v-model="query" placeholder="جستجو در دسته‌بندی‌ها…" aria-label="جستجو در دسته‌بندی‌ها" autocomplete="off">--}}
+{{--                    </label>--}}
+{{--                </header>--}}
 
-                <div v-if="categories.length" class="sh-directory__workspace">
+                <div v-if="categories.length" class="sh-directory__workspace" ref="workspace">
                     <nav class="sh-directory__rail" aria-label="دسته‌های اصلی">
                         <button v-for="(category, index) in filteredCategories" :key="category.id" type="button"
                             :class="['sh-directory__tab', { 'is-active': activeId === category.id }]"
@@ -157,17 +157,18 @@
                         const rail = this.$refs.directory.querySelector('.sh-directory__rail');
                         const active = rail?.querySelector('.is-active');
                         if (active) rail.scrollTop += active.getBoundingClientRect().top - rail.getBoundingClientRect().top;
+                        this.resizeObserver = new ResizeObserver(() => this.sizeWorkspace());
+                        [this.$refs.heading, document.querySelector('.sh-digi-mobile-header'), document.querySelector('.sh-mobile-bottom-nav')]
+                            .filter(Boolean).forEach(element => this.resizeObserver.observe(element));
+                        this.sizeWorkspace();
                     });
-                    this.resizeObserver = new ResizeObserver(() => this.sizeWorkspace());
-                    this.resizeObserver.observe(this.$refs.heading);
-                    const header = document.querySelector('.sh-digi-mobile-header');
-                    if (header) this.resizeObserver.observe(header);
                     window.addEventListener('resize', this.sizeWorkspace);
-                    this.sizeWorkspace();
+                    window.visualViewport?.addEventListener('resize', this.sizeWorkspace);
                 },
                 beforeUnmount() {
                     this.resizeObserver?.disconnect();
                     window.removeEventListener('resize', this.sizeWorkspace);
+                    window.visualViewport?.removeEventListener('resize', this.sizeWorkspace);
                     this.requestNumber++;
                 },
                 methods: {
@@ -175,9 +176,17 @@
                         return value.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\s\u200c]+/g, '').toLowerCase();
                     },
                     sizeWorkspace() {
-                        const headerHeight = document.querySelector('.sh-digi-mobile-header')?.getBoundingClientRect().height ?? 0;
-                        const headingHeight = this.$refs.heading?.getBoundingClientRect().height ?? 0;
-                        this.$refs.directory.style.setProperty('--directory-offset', `${headerHeight + headingHeight + 126}px`);
+                        const workspace = this.$refs.workspace;
+                        if (!workspace) return;
+                        const nav = document.querySelector('.sh-mobile-bottom-nav');
+                        const hasNav = nav && nav.getClientRects().length > 0;
+                        this.$refs.directory.classList.toggle('sh-directory--mobile-nav', Boolean(hasNav));
+                        if (hasNav) {
+                            const height = Math.max(0, nav.getBoundingClientRect().top - workspace.getBoundingClientRect().top);
+                            this.$refs.directory.style.setProperty('--directory-height', `${height}px`);
+                        } else {
+                            this.$refs.directory.style.removeProperty('--directory-height');
+                        }
                     },
                     selectCategory(category) {
                         this.activeId = category.id;
