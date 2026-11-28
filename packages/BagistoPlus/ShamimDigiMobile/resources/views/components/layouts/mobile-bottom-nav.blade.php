@@ -2,7 +2,7 @@
 
 @pushOnce('scripts')
     <script type="text/x-template" id="v-shamim-mobile-bottom-nav-template">
-        <nav class="sh-mobile-bottom-nav" aria-label="دسترسی سریع موبایل">
+        <nav class="sh-mobile-bottom-nav" ref="navigation" aria-label="دسترسی سریع موبایل">
             <a
                 href="{{ route('shop.home.index') }}"
                 class="sh-mobile-bottom-nav__item {{ request()->routeIs('shop.home.index') ? 'is-active' : '' }}"
@@ -62,10 +62,16 @@
             mounted() {
                 this.getCart();
                 this.$emitter.on('update-mini-cart', this.updateCart);
+                this.navigationObserver = new ResizeObserver(() => {
+                    document.documentElement.style.setProperty('--sh-mobile-nav-height', `${this.$refs.navigation.getBoundingClientRect().height}px`);
+                });
+                this.navigationObserver.observe(this.$refs.navigation);
             },
 
             beforeUnmount() {
                 this.$emitter.off('update-mini-cart', this.updateCart);
+                this.navigationObserver?.disconnect();
+                document.documentElement.style.removeProperty('--sh-mobile-nav-height');
             },
 
             methods: {

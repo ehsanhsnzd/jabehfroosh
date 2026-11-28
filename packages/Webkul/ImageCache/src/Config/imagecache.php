@@ -78,7 +78,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | Optionally specify a custom cache driver to use for image caching.
-    | Set to null to use the default Laravel cache driver.
+    | Set to null to use the file cache for processed images.
     |
     */
 

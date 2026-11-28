@@ -126,9 +126,9 @@
 
         {!! view_render_event('bagisto.shop.layout.vue-app-mount.before') !!}
         <script>
-            window.addEventListener("load", function(event) {
+            document.addEventListener("DOMContentLoaded", function(event) {
                 window.setupApp();
-            });
+            }, { once: true });
         </script>
 
         {!! view_render_event('bagisto.shop.layout.vue-app-mount.after') !!}

@@ -3,9 +3,13 @@
 namespace Webkul\ImageCache\Http\Controllers;
 
 use Closure;
+use Composer\InstalledVersions;
 use Exception;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Cache;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Webkul\Core\Helpers\InstalledPackages;
 
 class ImageCacheController extends Controller
@@ -53,26 +57,63 @@ class ImageCacheController extends Controller
         }
 
         try {
-            $image = image_manager()->read($path);
+            $render = fn () => $this->renderImage($path, $templateConfig);
 
-            if (is_object($templateConfig) && method_exists($templateConfig, 'applyFilter')) {
-                $image = $templateConfig->applyFilter($image);
-            } elseif (class_exists($templateConfig)) {
-                $filter = new $templateConfig;
-
-                if (method_exists($filter, 'applyFilter')) {
-                    $image = $filter->applyFilter($image);
-                }
-            } elseif ($templateConfig instanceof Closure) {
-                $image = $templateConfig($image);
+            // Closures can depend on request state; only cache named filter classes.
+            if (! is_string($templateConfig) || ! class_exists($templateConfig)) {
+                return $this->buildResponse($render());
             }
 
-            $content = (string) $image->encodeByMediaType();
+            $filterFile = (new \ReflectionClass($templateConfig))->getFileName();
+            $key = 'processed-image:'.hash('sha256', serialize([
+                $path, hash_file('sha256', $path), $template, $templateConfig, request()->path(),
+                $filterFile ? hash_file('sha256', $filterFile) : $templateConfig,
+                core()->getConfigData("catalog.products.cache_{$template}_image.width"),
+                core()->getConfigData("catalog.products.cache_{$template}_image.height"),
+                config('imagecache.revision', 1), config('image.driver'),
+                InstalledVersions::getPrettyVersion('intervention/image'),
+            ]));
+            try {
+                $cache = Cache::store(config('imagecache.cache_driver') ?: 'file');
+                $content = $cache->get($key);
+                if (! is_string($content) || $content === '') {
+                    $content = $cache->lock($key.':lock', 60)->block(10, fn () => $cache->remember(
+                        $key, max(1, (int) config('imagecache.lifetime', 43200)) * 60, $render
+                    ));
+                }
+            } catch (LockTimeoutException) {
+                abort(503, 'Image is being prepared. Please retry.', ['Retry-After' => '1']);
+            } catch (Exception $exception) {
+                // A cache outage must not hide otherwise valid product images.
+                report($exception);
+                $content = $render();
+            }
 
             return $this->buildResponse($content);
+        } catch (HttpException $exception) {
+            throw $exception;
         } catch (Exception) {
             abort(404, 'Unable to process image.');
         }
+    }
+
+    protected function renderImage(string $path, mixed $templateConfig): string
+    {
+        $image = image_manager()->read($path);
+
+        if (is_object($templateConfig) && method_exists($templateConfig, 'applyFilter')) {
+            $image = $templateConfig->applyFilter($image);
+        } elseif (class_exists($templateConfig)) {
+            $filter = new $templateConfig;
+
+            if (method_exists($filter, 'applyFilter')) {
+                $image = $filter->applyFilter($image);
+            }
+        } elseif ($templateConfig instanceof Closure) {
+            $image = $templateConfig($image);
+        }
+
+        return (string) $image->encodeByMediaType();
     }
 
     /**
@@ -277,19 +318,16 @@ class ImageCacheController extends Controller
 
         $eTag = md5($content);
 
-        $notModified = isset($_SERVER['HTTP_IF_NONE_MATCH']) && $_SERVER['HTTP_IF_NONE_MATCH'] === $eTag;
-
-        $statusCode = $notModified ? 304 : 200;
-
-        $responseContent = $notModified ? null : $content;
-
         $maxAge = ($this->template === 'logo' ? 10080 : config('imagecache.lifetime', 43200)) * 60;
 
-        return new Response($responseContent, $statusCode, [
+        $response = new Response($content, 200, [
             'Content-Type' => $mime,
             'Cache-Control' => 'max-age='.$maxAge.', public',
             'Content-Length' => strlen($content),
-            'Etag' => $eTag,
         ]);
+        $response->setEtag($eTag);
+        $response->isNotModified(request());
+
+        return $response;
     }
 }

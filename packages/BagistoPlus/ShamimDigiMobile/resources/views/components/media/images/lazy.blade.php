@@ -3,89 +3,55 @@
 </v-shimmer-image>
 
 @pushOnce('scripts')
-    <script
-        type="text/x-template"
-        id="v-shimmer-image-template"
-    >
-        <div
-            :id="'image-shimmer-' + $.uid"
-            class="shimmer"
-            v-bind="$attrs"
-            v-show="isLoading"
-        >
-        </div>
-
-        <img
-            v-bind="$attrs"
-            :data-src="src"
-            :id="'image-' + $.uid"
-            @load="onLoad"
-            v-show="! isLoading"
-            v-if="lazy"
-        >
-
-        <img
-            v-bind="$attrs"
-            :data-src="src"
-            :id="'image-' + $.uid"
-            @load="onLoad"
-            v-else
-            v-show="! isLoading"
-        >
+    <script type="text/x-template" id="v-shimmer-image-template">
+        <div ref="placeholder" class="shimmer" v-bind="$attrs" v-show="isLoading" aria-hidden="true"></div>
+        <img ref="image" v-bind="$attrs" :src="resolvedSrc || undefined" decoding="async"
+            :fetchpriority="fetchPriority" @load="onLoad" v-on:error="onError" v-show="!isLoading">
     </script>
-
     <script type="module">
         app.component('v-shimmer-image', {
             template: '#v-shimmer-image-template',
-
             props: {
-                lazy: {
-                    type: Boolean,
-                    default: true,
-                },
-
-                src: {
-                    type: String,
-                    default: '',
-                },
+                lazy: { type: Boolean, default: true },
+                src: { type: String, default: '' },
             },
-
             data() {
-                return {
-                    isLoading: true,
-                };
+                return { isLoading: true, resolvedSrc: '', fetchPriority: 'auto',
+                    fallback: @json(bagisto_asset('images/medium-product-placeholder.webp')) };
             },
-
-            mounted() {
-                let self = this;
-
-                if (!this.lazy) {
-                    return;
-                }
-
-                let lazyImageObserver = new IntersectionObserver(function(entries, observer) {
-                    entries.forEach(function(entry) {
-                        if (entry.isIntersecting) {
-                            let lazyImage = document.getElementById('image-' + self.$.uid);
-
-                            lazyImage.src = lazyImage.dataset.src;
-
-                            lazyImageObserver.unobserve(lazyImage);
-                        }
-                    });
-                });
-
-                this.$nextTick(() => {
-                    const img = document.getElementById('image-shimmer-' + this.$.uid);
-                    if (img) {
-                        lazyImageObserver.observe(img);
-                    }
-                });
+            watch: {
+                src() { this.prepareImage(); },
             },
-
+            mounted() { this.prepareImage(); },
+            beforeUnmount() { this.observer?.disconnect(); },
             methods: {
-                onLoad() {
-                    this.isLoading = false;
+                prepareImage() {
+                    this.observer?.disconnect();
+                    this.isLoading = true;
+                    this.resolvedSrc = '';
+                    this.$nextTick(() => {
+                        const placeholder = this.$refs.placeholder;
+                        if (!placeholder) return;
+                        const rect = placeholder.getBoundingClientRect();
+                        if (!this.lazy || !('IntersectionObserver' in window) || (rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth)) {
+                            this.startLoading(true);
+                            return;
+                        }
+                        this.observer = new IntersectionObserver(entries => {
+                            if (entries.some(entry => entry.isIntersecting)) this.startLoading(false);
+                        }, { rootMargin: '400px 0px' });
+                        this.observer.observe(placeholder);
+                    });
+                },
+                startLoading(priority) {
+                    this.observer?.disconnect();
+                    this.fetchPriority = priority ? 'high' : 'auto';
+                    this.resolvedSrc = this.src || this.fallback;
+                },
+                onLoad() { this.isLoading = false; },
+                onError() {
+                    if (this.resolvedSrc !== this.fallback) this.resolvedSrc = this.fallback;
+                    else this.isLoading = false;
                 },
             },
         });

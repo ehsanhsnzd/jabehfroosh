@@ -1279,7 +1279,9 @@ body,
         background: rgba(0, 166, 81, .08);
     }
 
-    /*.shamim-digi-mobile-theme { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }*/
+    .sh-catalog-listing {
+        padding-bottom: calc(var(--sh-mobile-nav-height, calc(69px + env(safe-area-inset-bottom))) + 16px);
+    }
 
     .sh-mobile-bottom-nav {
         position: fixed;
