@@ -179,6 +179,7 @@ php artisan db:seed              # Seed database
 ## Production Deployment and Cron Commands
 
 - Before proposing server commands, read the actual scripts and trace the complete path: fetch, merge, deployment, migrations, cache refresh, and worker restart. Git pull alone does not guarantee deployment.
+- For migration questions since a named commit, inspect migration changes across the entire requested commit range and report the endpoints. Do not infer a broken site or propose deployment work when the user only asks whether migrations changed.
 - Automatic pull scripts must explicitly invoke the deployment script that runs migrations. Do not rely solely on an implicit Git hook. Prevent the hook and explicit call from deploying twice.
 - Check failure behavior for unavailable GitHub, no new commits, local changes or diverged branches, and failed deployment or migrations. A failed deployment must remain retryable even when the next fetch has no new commits. Never automatically reset, clean, or overwrite live changes.
 - Preserve existing cron jobs, prevent overlapping runs, bound network operations, and record execution output. Do not put a timeout around a deployment that could interrupt a migration.

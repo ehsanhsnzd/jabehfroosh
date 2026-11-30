@@ -2,6 +2,7 @@
     $title = request()->has('query')
             ? trans('shop::app.search.title', ['query' => request()->query('query')])
             : trans('shop::app.search.results');
+    if (!$title) {$title = trans('shop::app.search.results');}
 @endphp
 
 <!-- SEO Meta Content -->

@@ -4,6 +4,22 @@ use BagistoPlus\Visual\Settings;
 
 return [
     [
+        'name' => 'اطلاعات تماس و پشتیبانی',
+        'settings' => [
+            Settings\Text::make('support_title', 'عنوان پشتیبانی')->default('ارتباط با پشتیبانی'),
+            Settings\Text::make('support_hours', 'ساعات پاسخ‌گویی')->default('شنبه تا پنجشنبه، پاسخ‌گوی شما هستیم'),
+            Settings\Textarea::make('support_address', 'آدرس')->default('تبریز / اول جاده مایان / کوی پدرام / روبروی کوچه دوم'),
+            Settings\Text::make('support_phone', 'شماره تماس (با ارقام انگلیسی)')->default('+989991240501'),
+            Settings\Text::make('support_email', 'ایمیل')->default(''),
+            Settings\Link::make('support_map_url', 'لینک نقشه')->default(''),
+            Settings\Link::make('support_bale_url', 'لینک بله')->default('https://ble.ir/09991240501'),
+            Settings\Link::make('support_rubika_url', 'لینک روبیکا')->default('https://rubika.ir/09991240501'),
+            Settings\Link::make('support_telegram_url', 'لینک تلگرام')->default(''),
+            Settings\Link::make('support_whatsapp_url', 'لینک واتساپ')->default(''),
+            Settings\Link::make('support_instagram_url', 'لینک اینستاگرام')->default(''),
+        ],
+    ],
+    [
         'name' => 'shamim-digi-mobile::theme.settings.colors',
         'settings' => [
             Settings\ColorScheme::make('default_scheme', 'shamim-digi-mobile::theme.settings.default_scheme_label')
