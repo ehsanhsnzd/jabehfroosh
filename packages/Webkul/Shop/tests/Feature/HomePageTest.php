@@ -307,3 +307,19 @@ it('should remove all the products from compare list', function () {
         ->assertOk()
         ->assertJsonPath('data.message', trans('shop::app.compare.remove-all-success'));
 });
+
+it('renders homepage metadata from the current channel SEO settings', function () {
+    $channel = core()->getCurrentChannel();
+    $channel->translate(app()->getLocale())->home_seo = [
+        'meta_title' => 'Custom title & brand',
+        'meta_description' => 'Custom description "quoted"',
+        'meta_keywords' => 'custom, packaging',
+    ];
+
+    get(route('shop.home.index'))
+        ->assertOk()
+        ->assertSee('<title>Custom title &amp; brand</title>', false)
+        ->assertSee('name="title" content="Custom title &amp; brand"', false)
+        ->assertSee('name="description" content="Custom description &quot;quoted&quot;"', false)
+        ->assertSee('name="keywords" content="custom, packaging"', false);
+});

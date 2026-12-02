@@ -39,8 +39,8 @@
             name="currency"
             content="{{ core()->getCurrentCurrency()->toJson() }}"
         >
-        <meta 
-            name="generator" 
+        <meta
+            name="generator"
             content="Bagisto"
         >
 
@@ -127,6 +127,8 @@
             <!-- Page Content Blade Component -->
             <main id="main" class="bg-white">
                 {{ $slot }}
+                <br>
+                <br>
             </main>
 
             {!! view_render_event('bagisto.shop.layout.content.after') !!}

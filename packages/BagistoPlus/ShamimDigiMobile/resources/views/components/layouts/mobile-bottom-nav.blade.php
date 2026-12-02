@@ -63,9 +63,15 @@
                 this.getCart();
                 this.$emitter.on('update-mini-cart', this.updateCart);
                 this.navigationObserver = new ResizeObserver(() => {
-                    document.documentElement.style.setProperty('--sh-mobile-nav-height', `${this.$refs.navigation.getBoundingClientRect().height}px`);
+                    const navigation = this.$refs.navigation;
+
+                    if (navigation) {
+                        document.documentElement.style.setProperty('--sh-mobile-nav-height', `${navigation.getBoundingClientRect().height}px`);
+                    }
                 });
-                this.navigationObserver.observe(this.$refs.navigation);
+                if (this.$refs.navigation) {
+                    this.navigationObserver.observe(this.$refs.navigation);
+                }
             },
 
             beforeUnmount() {

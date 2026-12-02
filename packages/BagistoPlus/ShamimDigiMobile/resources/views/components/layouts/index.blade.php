@@ -93,7 +93,10 @@
 
             <main
                 id="main"
-                @class(['shamim-main-with-footer' => $hasFooter])
+                @class([
+                    'shamim-main-with-footer' => $hasFooter,
+                    'shamim-main-with-mobile-nav' => $hasHeader && (! $hasFooter || request()->routeIs('shop.customers.account.*')),
+                ])
             >
                 <x-visual::layout-content>
                     {{ $slot }}

@@ -1647,3 +1647,10 @@ body textarea {
     .sh-directory__product > span { font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .sh-directory__skeleton { animation: none; } }
+
+/* Keep final checkout/account actions above the fixed mobile navigation. */
+@media (max-width: 980px) {
+    #main.shamim-main-with-mobile-nav {
+        padding-bottom: calc(var(--sh-mobile-nav-height, calc(69px + env(safe-area-inset-bottom))) + 20px);
+    }
+}

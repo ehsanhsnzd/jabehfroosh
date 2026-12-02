@@ -3,12 +3,13 @@
 @endphp
 
 @push('meta')
-    <meta name="title" content="جعبه فروش | فروش تخصصی بسته‌بندی غذا">
-    <meta name="description" content="فروشگاه فارسی جعبه غذا، کاغذ کرافت و بسته‌بندی اختصاصی جعبه فروش">
+    <meta name="title" content="{{ $channel->home_seo['meta_title'] ?? '' }}">
+    <meta name="description" content="{{ $channel->home_seo['meta_description'] ?? '' }}">
+    <meta name="keywords" content="{{ $channel->home_seo['meta_keywords'] ?? '' }}">
 @endPush
 
 <x-shop::layouts :has-feature="false">
-    <x-slot:title>جعبه فروش | فروش تخصصی بسته‌بندی غذا</x-slot>
+    <x-slot:title>{{ $channel->home_seo['meta_title'] ?? '' }}</x-slot>
 
     @includeIf('shop::templates.index')
 </x-shop::layouts>
