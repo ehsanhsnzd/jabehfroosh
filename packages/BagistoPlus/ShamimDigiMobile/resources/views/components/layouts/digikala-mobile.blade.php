@@ -29,23 +29,27 @@
 
         @stack('meta')
 
-        <link
-            rel="icon"
-            sizes="any"
-            href="{{ core()->getCurrentChannel()->favicon_url ?? bagisto_asset('images/favicon.ico') }}"
-        />
+        @php
+            $channelFavicon = core()->getCurrentChannel()->favicon_url;
+        @endphp
 
         <link
             rel="icon"
-            type="image/png"
-            sizes="32x32"
-            href="{{ bagisto_asset('images/favicon-32.png') }}"
+            href="{{ $channelFavicon ?: bagisto_asset('images/favicon.ico') }}"
         />
+
+        @unless ($channelFavicon)
+            <link
+                rel="icon"
+                type="image/png"
+                sizes="32x32"
+                href="{{ bagisto_asset('images/favicon-32.png') }}"
+            />
+        @endunless
 
         <link
             rel="apple-touch-icon"
-            sizes="180x180"
-            href="{{ bagisto_asset('images/apple-touch-icon.png') }}"
+            href="{{ $channelFavicon ?: bagisto_asset('images/apple-touch-icon.png') }}"
         />
 
         @includeIf('shop::partials.tokens')
