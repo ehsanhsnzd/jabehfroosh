@@ -185,6 +185,7 @@ php artisan db:seed              # Seed database
 - Preserve existing cron jobs, prevent overlapping runs, bound network operations, and record execution output. Do not put a timeout around a deployment that could interrupt a migration.
 - For installing or repairing server automation, provide one complete replacement command block rather than requiring the user to assemble fragments, unless they explicitly request a diff.
 - State exactly what was verified locally and what actually ran on the server. Never claim server deployment or migration success without observing its result; identify any untested assumptions.
+- After an empty-file FTP deployment, freshly download and compare the affected remote Blade files with the intended local content before clearing view caches. Clear compiled views after restoring all source files; an earlier clear can regenerate an empty cached template, especially when FTP preserves older timestamps. Verify a fresh HTTP response contains the expected nonempty HTML; status 200 alone is insufficient.
 - Ship Vite manifests and every referenced hashed asset in the same commit. Verify the committed snapshot (including newly generated, untracked files), not just the working tree. Deployment must verify package assets before publishing, publish them before warming caches, and verify public assets afterward. For live CSS checks, require `Content-Type: text/css`; a 200 response containing Laravel HTML is a missing asset, not success.
 
 ## Learn from Corrections Without Being Asked
