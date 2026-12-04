@@ -13,7 +13,7 @@ class DualSlideshow extends BladeSection
 
     protected static string $name = 'اسلایدر موبایل / دسکتاپ';
 
-    protected static string $description = 'اسلایدر تمام‌عرض با تصاویر جداگانه برای موبایل و دسکتاپ – هر ۵ ثانیه خودکار تغییر می‌کند';
+    protected static string $description = 'اسلایدر ستون موبایل / تبلت با تصویر جایگزین و تغییر خودکار هر ۵ ثانیه';
 
     public static function settings(): array
     {
@@ -25,10 +25,10 @@ class DualSlideshow extends BladeSection
         return [
             Block::make('slide', 'اسلاید')
                 ->settings([
-                    Image::make('image_desktop', 'تصویر دسکتاپ (وایدسکرین ۱۶:۵ یا ۱۶:۴)')
-                        ->info('برای صفحه‌های عریض (md به بالا). نسبت پیشنهادی ۱۶:۴ یا ۱۶:۵'),
-                    Image::make('image_mobile', 'تصویر موبایل (مربع یا ۴:۳)')
-                        ->info('برای صفحه‌های موبایل (زیر md). نسبت پیشنهادی ۱:۱ یا ۴:۳'),
+                    Image::make('image_desktop', 'تصویر جایگزین (دسکتاپ)')
+                        ->info('اگر تصویر موبایل خالی یا در دسترس نباشد، این تصویر استفاده می‌شود.'),
+                    Image::make('image_mobile', 'تصویر اصلی موبایل / تبلت')
+                        ->info('در ستون فروشگاه، روی موبایل و دسکتاپ نمایش داده می‌شود.'),
                     Link::make('link', 'لینک اسلاید (اختیاری)')
                         ->default('/'),
                 ]),

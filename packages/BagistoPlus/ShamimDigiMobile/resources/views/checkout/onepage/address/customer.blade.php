@@ -38,9 +38,9 @@
                         </div>
 
                         <!-- Saved Customer Addresses Cards -->
-                        <div class="mb-2 grid grid-cols-2 gap-5 max-1060:grid-cols-[1fr] max-lg:grid-cols-2 max-md:mt-2 max-md:grid-cols-1">
+                        <div class="sh-checkout-address-list mb-2 grid gap-3">
                             <div
-                                class="relative max-w-[414px] cursor-pointer select-none rounded-xl border  p-0 max-md:flex-wrap max-md:rounded-lg"
+                                class="sh-checkout-address-card relative min-w-0 cursor-pointer select-none rounded-xl border p-0"
                                 v-for="address in customerSavedAddresses.billing"
                             >
                                 <!-- Actions -->
@@ -100,7 +100,7 @@
 
                             <!-- New Address Card -->
                             <div
-                                class="flex max-w-[414px] cursor-pointer items-center justify-center rounded-xl border  p-5 max-md:flex-wrap max-md:rounded-lg"
+                                class="sh-checkout-add-address flex min-w-0 cursor-pointer items-center justify-center rounded-xl border p-4"
                                 @click="activeAddressForm = 'billing'"
                                 v-if="! cart.billing_address"
                             >
@@ -158,9 +158,9 @@
                                 </div>
 
                                 <!-- Saved Customer Addresses Cards -->
-                                <div class="mb-2 grid grid-cols-2 gap-5 max-1060:grid-cols-[1fr] max-lg:grid-cols-2 max-md:mt-4 max-md:grid-cols-1">
+                                <div class="sh-checkout-address-list mb-2 grid gap-3">
                                     <div
-                                        class="relative max-w-[414px] cursor-pointer select-none rounded-xl border  p-0 max-md:flex-wrap max-md:rounded-lg"
+                                        class="sh-checkout-address-card relative min-w-0 cursor-pointer select-none rounded-xl border p-0"
                                         v-for="address in customerSavedAddresses.shipping"
                                     >
                                         <!-- Actions -->
@@ -220,7 +220,7 @@
 
                                     <!-- New Address Card -->
                                     <div
-                                        class="flex max-w-[414px] cursor-pointer items-center justify-center rounded-xl border  p-5 max-md:flex-wrap max-md:rounded-lg"
+                                        class="sh-checkout-add-address flex min-w-0 cursor-pointer items-center justify-center rounded-xl border p-4"
                                         @click="selectedAddressForEdit = null; activeAddressForm = 'shipping'"
                                         v-if="! cart.shipping_address"
                                     >
@@ -246,7 +246,7 @@
                         <!-- Proceed Button -->
                         <div class="mt-4 flex justify-end max-md:my-4">
                             <x-shop::button
-                                class="primary-button rounded-2xl px-11 py-3 max-md:rounded-lg max-sm:w-full max-sm:max-w-full max-sm:py-1.5"
+                                class="sh-checkout-continue primary-button w-full rounded-xl px-6 py-3"
                                 :title="trans('shop::app.checkout.onepage.address.proceed')"
                                 ::loading="isStoring"
                                 ::disabled="isStoring || deliveryChecking || deliveryBlocked"
@@ -316,7 +316,7 @@
                         <!-- Save Button -->
                         <div class="mt-4 flex justify-end">
                             <x-shop::button
-                                class="primary-button rounded-2xl px-11 py-3 max-md:rounded-lg max-sm:w-full max-sm:max-w-full max-sm:py-1.5"
+                                class="sh-checkout-continue primary-button w-full rounded-xl px-6 py-3"
                                 :title="trans('shop::app.checkout.onepage.address.save')"
                                 ::loading="isStoring"
                                 ::disabled="isStoring"

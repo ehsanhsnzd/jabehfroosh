@@ -230,8 +230,8 @@ it('reserves partial credit and confirms the order only after the gateway verifi
         ->and($account->fresh()->balance_rial)->toBe($balance * 10)->and($split['credit_rial'])->toBe($balance * 10)
         ->and($account->transactions()->where('kind', 'purchase')->count())->toBe(0);
     Http::assertSent(fn ($request) => str_ends_with($request->url(), '/payment/request.json')
-        && $request['amount'] === (int) round($order->base_grand_total) - intdiv($balance * 10, CreditIdentity::orderRial(1, $currency))
-        && $request['currency'] === ($currency === 'IRR' ? 'IRR' : 'IRT'));
+        && $request['amount'] === CreditIdentity::orderRial((int) round($order->base_grand_total) - intdiv($balance * 10, CreditIdentity::orderRial(1, $currency)), $currency)
+        && $request['currency'] === 'IRR');
     get(route('shop.customers.account.credit.payment.redirect'))->assertRedirect();
     Http::assertSentCount(1);
     $callback = route('shop.customers.account.credit.payment.callback', ['order' => $order->id, 'token' => $split['token'], 'Authority' => $split['authority'], 'Status' => 'OK']);
@@ -244,7 +244,7 @@ it('reserves partial credit and confirms the order only after the gateway verifi
         ->and($account->fresh()->balance_rial)->toBe(0)
         ->and($cart->fresh()->is_active)->toBe(0)
         ->and($account->transactions()->where('kind', 'purchase')->count())->toBe(1);
-    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/payment/verify.json') && $request['amount'] === $split['gateway_amount']);
+    Http::assertSent(fn ($request) => str_ends_with($request->url(), '/payment/verify.json') && $request['amount'] === CreditIdentity::orderRial($split['gateway_amount'], $currency));
     expect(app(PurchaseCreditEligibility::class)->orders($customer->id)->whereKey($order->id)->exists())->toBeTrue();
     $accounts->returnOrderCredit($order, PHP_INT_MAX, 'split-refund-'.$order->id, 'refund');
     $accounts->returnOrderCredit($order, PHP_INT_MAX, 'split-refund-'.$order->id, 'refund');

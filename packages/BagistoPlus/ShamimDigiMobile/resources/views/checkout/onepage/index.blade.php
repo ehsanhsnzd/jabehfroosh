@@ -6,7 +6,7 @@
 @endPush
 
 <x-shop::layouts
-    :has-header="false"
+    :has-header="true"
     :has-feature="false"
     :has-footer="false"
 >
@@ -17,40 +17,10 @@
 
     {!! view_render_event('bagisto.shop.checkout.onepage.header.before') !!}
 
-    <!-- Page Header -->
-    <div class="flex-wrap">
-        <div class="flex w-full justify-between border border-b border-l-0 border-r-0 border-t-0 px-[60px] py-4 max-lg:px-8 max-sm:px-4">
-            <div class="flex items-center gap-x-14 max-[1180px]:gap-x-9">
-                <a
-                    href="{{ route('shop.home.index') }}"
-                    class="flex min-h-[30px]"
-                    aria-label="@lang('shop::checkout.onepage.index.bagisto')"
-                >
-                    <img
-                        src="{{ asset('themes/shop/shamim-pack/images/jabehfroosh-logo-professional-v2.png') }}"
-                        alt="جعبه فروش"
-                        width="230"
-                        height="82"
-                        class="h-[82px] w-[230px] object-contain"
-                    >
-                </a>
-            </div>
-
-            @guest('customer')
-                <a
-                    href="{{ route('shop.customer.session.index') }}"
-                    class="font-semibold text-blue-600 hover:text-blue-800"
-                >
-                    @lang('shop::app.checkout.login.title')
-                </a>
-            @endguest
-        </div>
-    </div>
-
     {!! view_render_event('bagisto.shop.checkout.onepage.header.after') !!}
 
     <!-- Page Content -->
-    <div class="container px-[60px] max-lg:px-8 max-sm:px-4">
+    <div class="sh-checkout-page container px-4">
 
         {!! view_render_event('bagisto.shop.checkout.onepage.breadcrumbs.before') !!}
 
@@ -79,9 +49,9 @@
             </template>
 
             <template v-else>
-                <div class="grid grid-cols-[1fr_auto] gap-8 max-lg:grid-cols-[1fr] max-md:gap-5">
+                <div class="sh-checkout-columns grid gap-6">
                     <div
-                        class="overflow-y-auto max-md:grid max-md:gap-4"
+                        class="min-w-0"
                         id="steps-container"
                     >
                         <!-- Included Addresses Blade File -->
@@ -92,7 +62,7 @@
                     </div>
 
                     <!-- Order summary followed by shipping, payment and final action. -->
-                    <div class="block h-max w-[442px] max-w-full max-lg:w-full max-lg:max-w-none ltr:pl-8 max-lg:ltr:pl-0 rtl:pr-8 max-lg:rtl:pr-0">
+                    <div class="sh-checkout-summary block h-max min-w-0 w-full">
                         <div>
                             @include('shop::checkout.onepage.summary')
                         </div>
@@ -121,7 +91,7 @@
                             <template v-else>
                                 <x-shop::button
                                     type="button"
-                                    class="primary-button w-max rounded-2xl bg-navyBlue px-11 py-3 max-md:mb-4 max-md:w-full max-md:max-w-full max-md:rounded-lg max-sm:py-1.5"
+                                    class="sh-checkout-place-order primary-button w-full rounded-xl bg-navyBlue px-6 py-3"
                                     :title="trans('shop::app.checkout.onepage.summary.place-order')"
                                     ::disabled="! canPlaceOrder || isPlacingOrder"
                                     ::loading="isPlacingOrder"
@@ -204,20 +174,15 @@
 
                     scrollToCurrentStep() {
                         this.$nextTick(() => {
-                            const mobile = window.matchMedia('(max-width: 1023px)').matches;
+                            if (this.currentStep === 'address') return;
 
-                            if (mobile && this.currentStep === 'address') {
-                                return;
+                            const target = this.$refs[`${this.currentStep}Step`];
+                            const header = document.querySelector('.sh-digi-mobile-header');
+
+                            if (target) {
+                                target.style.scrollMarginTop = `${(header?.getBoundingClientRect().height ?? 0) + 16}px`;
+                                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
                             }
-
-                            const target = mobile
-                                ? this.$refs[`${this.currentStep}Step`]
-                                : document.getElementById('steps-container');
-
-                            target?.scrollIntoView({
-                                behavior: 'smooth',
-                                block: mobile ? 'start' : 'end',
-                            });
                         });
                     },
 

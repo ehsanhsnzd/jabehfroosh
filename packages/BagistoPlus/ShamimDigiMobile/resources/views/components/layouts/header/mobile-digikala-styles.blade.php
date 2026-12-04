@@ -1,7 +1,7 @@
 <style>
     .sh-digi-mobile-header { display: none; }
 
-    @media (max-width: 2400px) {
+    @media screen {
         .shamim-digi-mobile-layout > .sc,
         .shamim-digi-mobile-layout .sh-header-desktop--digi-mobile {
             display: none !important;

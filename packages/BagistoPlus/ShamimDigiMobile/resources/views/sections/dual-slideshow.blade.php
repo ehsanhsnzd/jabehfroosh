@@ -1,79 +1,24 @@
 @php
-    $slides = $getSlides();
+    $slides = array_filter($getSlides(), fn ($slide) => !empty($slide['image_mobile']) || !empty($slide['image_desktop']));
 @endphp
 
 @if (!empty($slides))
-    {{-- Dual Slideshow: separate desktop / mobile images, auto-plays every 5 s, no dots --}}
-    <div
-        class="sh-dual-slider"
-        data-section-id="{{ $section->id }}"
-        aria-label="اسلایدر تصاویر"
-    >
-        {{-- Desktop slider (hidden on mobile) --}}
-        <div class="sh-dual-slider__track sh-dual-slider__track--desktop" aria-hidden="true">
-            <div class="sh-dual-slider__inner" id="sh-ds-desktop-{{ $section->id }}">
-                @foreach ($slides as $slide)
-                    <div
-                        class="sh-dual-slider__slide"
-                        data-slide-id="{{ $slide['id'] }}"
-                        @if (!empty($slide['link']))
-                            role="link"
-                            tabindex="0"
-                            data-href="{{ $slide['link'] }}"
-                        @endif
-                    >
-                        @if (!empty($slide['image_desktop']))
-                            <img
-                                class="sh-dual-slider__img"
-                                src="{{ $slide['image_desktop'] }}"
-                                alt=""
-                                draggable="false"
-                                @if ($loop->first) fetchpriority="high" loading="eager" @else loading="lazy" @endif
-                            >
-                        @elseif (!empty($slide['image_mobile']))
-                            <img
-                                class="sh-dual-slider__img"
-                                src="{{ $slide['image_mobile'] }}"
-                                alt=""
-                                draggable="false"
-                                @if ($loop->first) fetchpriority="high" loading="eager" @else loading="lazy" @endif
-                            >
-                        @endif
-                    </div>
-                @endforeach
-            </div>
-        </div>
-
-        {{-- Mobile slider (hidden on desktop) --}}
+    {{-- This theme uses its mobile/tablet column at every viewport width. --}}
+    <div class="sh-dual-slider" data-section-id="{{ $section->id }}" aria-label="اسلایدر تصاویر">
         <div class="sh-dual-slider__track sh-dual-slider__track--mobile" aria-hidden="false">
             <div class="sh-dual-slider__inner" id="sh-ds-mobile-{{ $section->id }}">
                 @foreach ($slides as $slide)
-                    <div
-                        class="sh-dual-slider__slide"
-                        data-slide-id="{{ $slide['id'] }}"
-                        @if (!empty($slide['link']))
-                            role="link"
-                            tabindex="0"
-                            data-href="{{ $slide['link'] }}"
-                        @endif
+                    @php
+                        $primary = $slide['image_mobile'] ?: $slide['image_desktop'];
+                        $fallback = $slide['image_mobile'] ? $slide['image_desktop'] : null;
+                    @endphp
+                    <div class="sh-dual-slider__slide" data-slide-id="{{ $slide['id'] }}"
+                        @if (!empty($slide['link'])) role="link" tabindex="0" data-href="{{ $slide['link'] }}" @endif
                     >
-                        @if (!empty($slide['image_mobile']))
-                            <img
-                                class="sh-dual-slider__img"
-                                src="{{ $slide['image_mobile'] }}"
-                                alt=""
-                                draggable="false"
-                                @if ($loop->first) fetchpriority="high" loading="eager" @else loading="lazy" @endif
-                            >
-                        @elseif (!empty($slide['image_desktop']))
-                            <img
-                                class="sh-dual-slider__img"
-                                src="{{ $slide['image_desktop'] }}"
-                                alt=""
-                                draggable="false"
-                                @if ($loop->first) fetchpriority="high" loading="eager" @else loading="lazy" @endif
-                            >
-                        @endif
+                        <img class="sh-dual-slider__img" src="{{ $primary }}" alt="" draggable="false"
+                            @if ($fallback && $fallback !== $primary) data-fallback-src="{{ $fallback }}" @endif
+                            @if ($loop->first) fetchpriority="high" loading="eager" @else loading="lazy" @endif
+                        >
                     </div>
                 @endforeach
             </div>
@@ -100,14 +45,21 @@
                 this.sectionId = sectionId;
                 this.current   = 0;
                 this.timer     = null;
+                this.pendingSlide = null;
                 this.isRTL     = document.documentElement.dir === 'rtl';
 
                 // drag state
                 this.dragStart = null;
                 this.dragging  = false;
 
-                if (this.slides.length <= 1) return;
+                this.slides.forEach(slide => {
+                    const image = slide.querySelector('img');
+                    if (!image) return;
+                    image.addEventListener('error', () => this._recoverImage(slide, image));
+                    if (image.complete && !image.naturalWidth) this._recoverImage(slide, image);
+                });
 
+                if (!this.slides.length) return;
                 this._bindSlideClicks();
                 this._bindDrag();
                 this._start();
@@ -116,7 +68,23 @@
 
             _go(index) {
                 const len = this.slides.length;
-                this.current = ((index % len) + len) % len;
+                if (!len) return;
+                const next = ((index % len) + len) % len;
+                const slide = this.slides[next];
+                const image = slide.querySelector('img');
+                if (image && (!image.complete || !image.naturalWidth)) {
+                    image.loading = 'eager';
+                    if (this.pendingSlide !== slide) {
+                        this.pendingSlide = slide;
+                        image.addEventListener('load', () => {
+                            const position = this.slides.indexOf(slide);
+                            if (this.pendingSlide === slide && position >= 0 && this.inner.isConnected) this._go(position);
+                        }, { once: true });
+                    }
+                    return;
+                }
+                this.pendingSlide = null;
+                this.current = next;
                 // With inner container set to direction: ltr, moving to subsequent slides is always -index * 100%
                 const offset = this.current * -100;
                 this.inner.style.transform = `translateX(${offset}%)`;
@@ -131,10 +99,25 @@
 
             _start() {
                 this._stop();
-                this.timer = setInterval(() => this._next(), 5000);
+                if (this.slides.length > 1) this.timer = setInterval(() => this._next(), 5000);
             }
 
             _stop() { clearInterval(this.timer); this.timer = null; }
+
+            _recoverImage(slide, image) {
+                if (!this.inner.isConnected || !this.inner.contains(slide)) return;
+                const fallback = image.dataset.fallbackSrc;
+                delete image.dataset.fallbackSrc;
+                if (fallback && new URL(fallback, document.baseURI).href !== image.src) {
+                    image.src = fallback;
+                    return;
+                }
+                if (this.pendingSlide === slide) this.pendingSlide = null;
+                this.slides = this.slides.filter(item => item !== slide);
+                slide.remove();
+                this._go(Math.min(this.current, this.slides.length - 1));
+                this._start();
+            }
 
             _bindSlideClicks() {
                 this.slides.forEach(slide => {
@@ -280,15 +263,6 @@
         overflow: hidden;
     }
 
-    /* Desktop track: visible on md+ */
-    .sh-dual-slider__track--desktop {
-        display: none;
-    }
-    @media (min-width: 768px) {
-        .sh-dual-slider__track--desktop { display: block; }
-        .sh-dual-slider__track--mobile  { display: none;  }
-    }
-
     /* Inner strip: side-by-side slides */
     .sh-dual-slider__inner {
         display: flex;
@@ -317,11 +291,6 @@
         object-position: center;
         user-select: none;
         -webkit-user-drag: none;
-    }
-    @media (min-width: 768px) {
-        .sh-dual-slider__img {
-            max-height: 55vh;
-        }
     }
     </style>
     @endpushOnce

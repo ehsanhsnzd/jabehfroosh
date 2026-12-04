@@ -4,6 +4,8 @@ namespace Webkul\Shop\Http\Controllers\API;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 use Webkul\Category\Repositories\CategoryRepository;
 use Webkul\Marketing\Jobs\UpdateCreateSearchTerm as UpdateCreateSearchTermJob;
 use Webkul\Product\Helpers\CatalogRegion;
@@ -74,6 +76,46 @@ class ProductController extends APIController
         });
 
         return response()->json($data)->withHeaders($this->catalogCacheHeaders());
+    }
+
+    public function carousel(): JsonResource|JsonResponse
+    {
+        $filters = request()->validate([
+            'category_id' => ['nullable', 'integer', 'exists:categories,id'],
+            'collection' => ['sometimes', Rule::in(['all', 'discounted', 'most_viewed', 'best_selling'])],
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:50'],
+            'page' => ['sometimes', 'integer', 'min:1'],
+        ]);
+
+        $load = fn () => ProductCardResource::collection($this->productRepository->getCarouselProducts(array_merge($filters, [
+            'channel_id' => core()->getCurrentChannel()->id,
+            'status' => 1,
+            'visible_individually' => 1,
+            'catalog_region' => StorefrontRegion::selected(),
+        ])));
+
+        // Live statistics must not wait for a catalog edit to change their ranking.
+        if (in_array($filters['collection'] ?? 'all', ['most_viewed', 'best_selling'], true)) {
+            return $load();
+        }
+
+        $data = $this->catalogApiCache->remember('product-carousel-v1', $filters, fn () => $load()->response()->getData(true));
+
+        return response()->json($data)->withHeaders($this->catalogCacheHeaders());
+    }
+
+    public function recordView(int $id): JsonResponse
+    {
+        $product = $this->productRepository->findOrFail($id);
+        abort_unless($product->status && $product->visible_individually
+            && $product->channels()->where('channels.id', core()->getCurrentChannel()->id)->exists(), 404);
+
+        $key = 'product-view:'.hash('sha256', request()->session()->getId().':'.core()->getCurrentChannel()->id.':'.$id);
+        if (Cache::add($key, true, now()->addMinutes(30))) {
+            $this->productRepository->incrementStorefrontViews($id);
+        }
+
+        return response()->json(['recorded' => true]);
     }
 
     /**

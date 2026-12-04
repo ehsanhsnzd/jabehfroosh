@@ -1,6 +1,5 @@
 <details class="support-widget" data-support-widget>
-    <summary class="support-widget__trigger" aria-controls="supportPanel">
-        <span class="support-widget__label">{{ $theme->settings->support_title }}</span>
+    <summary class="support-widget__trigger" aria-controls="supportPanel" aria-label="{{ $theme->settings->support_title ?: 'پشتیبانی' }}">
         <span class="support-widget__bubble">
             <svg aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M20 11.5a8 8 0 0 1-8 8H5l-3 2v-10a9 9 0 1 1 18 0Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg>
         </span>

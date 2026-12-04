@@ -1,0 +1,12 @@
+-- MySQL / MariaDB; assumes no database table prefix.
+-- Migration: 2026_12_03_000000_add_storefront_views_to_products
+-- Run once in the application database, only if storefront_views does not exist.
+ALTER TABLE `products`
+    ADD COLUMN `storefront_views` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    ADD INDEX `products_storefront_views_index` (`storefront_views`);
+
+-- Run after the ALTER succeeds, so Laravel does not apply the migration again.
+INSERT INTO `migrations` (`migration`, `batch`)
+SELECT '2026_12_03_000000_add_storefront_views_to_products', COALESCE(MAX(`batch`), 0) + 1
+FROM `migrations`
+HAVING COUNT(CASE WHEN `migration` = '2026_12_03_000000_add_storefront_views_to_products' THEN 1 END) = 0;

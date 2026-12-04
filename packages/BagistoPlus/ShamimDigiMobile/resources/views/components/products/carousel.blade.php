@@ -5,6 +5,10 @@
     navigation-link="{{ $navigationLink ?? '' }}"
     :selected-products="@js($selectedProducts ?? [])"
 >
+    @isset($heading)
+        <template #heading>{{ $heading }}</template>
+    @endisset
+
     <x-shop::shimmer.products.carousel :navigation-link="$navigationLink ?? false" />
 </v-products-carousel>
 
@@ -18,54 +22,41 @@
             v-if="! isLoading && products.length"
         >
             <div class="flex justify-between">
-                <h2 class="font-dmserif text-3xl max-md:text-2xl max-sm:text-xl" {!! isset($liveUpdate) ? $liveUpdate['title'] : '' !!}>
-                    @{{ title }}
-                </h2>
+                <slot name="heading">
+                    <h2 v-if="title" class="font-dmserif text-3xl max-md:text-2xl max-sm:text-xl" {!! isset($liveUpdate) ? $liveUpdate['title'] : '' !!}>
+                        @{{ title }}
+                    </h2>
+                </slot>
 
-                <div class="flex items-center justify-between gap-8">
+                <div class="sh-product-carousel-tools">
                     <a
                         :href="navigationLink"
-                        class="hidden max-lg:flex"
+                        class="inline-flex shrink-0"
                         v-if="navigationLink"
                     >
-                        <p class="items-center text-xl max-md:text-base max-sm:text-sm">
+                        <p class="flex items-center whitespace-nowrap text-base max-sm:text-sm">
                             @lang('shop::app.components.products.carousel.view-all')
 
                             <span class="icon-arrow-right text-2xl max-md:text-lg max-sm:text-sm"></span>
                         </p>
                     </a>
 
-                    <template v-if="products.length > 3">
-                        <template v-if="products.length > 4 || (products.length > 3 && isScreenMax2xl)">
-                            <button
-                                class="max-lg:hidden"
-                                aria-label="@lang('shop::app.components.products.carousel.previous')"
-                                @click="swipeLeft"
-                            >
-                                @isset($prevIcon)
-                                    @svg($prevIcon, ['class' => 'h-5 w-5 rtl:transform rtl:rotate-180'])
-                                @else
-                                <span
-                                    class="icon-arrow-left-stylish rtl:icon-arrow-right-stylish inline-block text-2xl">
-                                </span>
-                                @endisset
-                            </button>
-                        </template>
-
-                        <template v-if="products.length > 4 || (products.length > 3 && isScreenMax2xl)">
-                            <button
-                                class="max-lg:hidden"
-                                aria-label="@lang('shop::app.components.products.carousel.next')"
-                                @click="swipeRight"
-                            >
-                                @isset($nextIcon)
-                                    @svg($nextIcon, ['class' => 'h-5 w-5 rtl:transform rtl:rotate-180'])
-                                @else
+                    <div v-if="products.length > 1" class="sh-product-carousel-arrows">
+                        <button type="button" :disabled="!canScroll" aria-label="@lang('shop::app.components.products.carousel.previous')" @click="swipeLeft">
+                            @isset($prevIcon)
+                                @svg($prevIcon, ['class' => 'h-5 w-5 rtl:transform rtl:rotate-180'])
+                            @else
+                                <span class="icon-arrow-left-stylish rtl:icon-arrow-right-stylish inline-block text-2xl"></span>
+                            @endisset
+                        </button>
+                        <button type="button" :disabled="!canScroll" aria-label="@lang('shop::app.components.products.carousel.next')" @click="swipeRight">
+                            @isset($nextIcon)
+                                @svg($nextIcon, ['class' => 'h-5 w-5 rtl:transform rtl:rotate-180'])
+                            @else
                                 <span class="icon-arrow-right-stylish rtl:icon-arrow-left-stylish inline-block text-2xl"></span>
-                                @endisset
-                            </button>
-                        </template>
-                    </template>
+                            @endisset
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -79,14 +70,6 @@
                 />
             </div>
 
-            <a
-                :href="navigationLink"
-                class="secondary-button mx-auto mt-5 block w-max rounded-2xl px-11 py-3 text-center text-base max-lg:mt-0 max-lg:hidden max-lg:py-3.5 max-md:rounded-lg"
-                :aria-label="title"
-                v-if="navigationLink"
-            >
-                @lang('shop::app.components.products.carousel.view-all')
-            </a>
         </div>
 
         <!-- Product Card Listing -->
@@ -112,9 +95,9 @@
 
                     products: [],
 
-                    offset: 323,
+                    requestId: 0,
 
-                    isScreenMax2xl: window.innerWidth <= 1440,
+                    canScroll: false,
                 };
             },
 
@@ -122,53 +105,73 @@
                 if (this.selectedProducts.length > 0) {
                     this.isLoading = false;
                     this.products = this.selectedProducts;
+                    this.observeRail();
                 } else {
                     this.getProducts();
                 }
             },
 
-            created() {
-                window.addEventListener('resize', this.updateScreenSize);
+            watch: {
+                src() {
+                    if (!this.selectedProducts.length) this.getProducts();
+                },
             },
 
-            beforeDestroy() {
-                window.removeEventListener('resize', this.updateScreenSize);
+            beforeUnmount() {
+                this.railObserver?.disconnect();
+                this.productsAbortController?.abort();
+                this.requestId++;
             },
 
             methods: {
                 getProducts() {
-                    this.$axios.get(this.src)
-                        .then(response => {
-                            this.isLoading = false;
+                    this.productsAbortController?.abort();
+                    this.productsAbortController = new AbortController();
+                    const requestId = ++this.requestId;
+                    this.railObserver?.disconnect();
+                    this.isLoading = true;
 
+                    this.$axios.get(this.src, { signal: this.productsAbortController.signal })
+                        .then(response => {
+                            if (requestId !== this.requestId) return;
                             this.products = response.data.data;
+                            this.isLoading = false;
+                            this.observeRail();
                         }).catch(error => {
-                            console.log(error);
+                            if (requestId !== this.requestId || error.code === 'ERR_CANCELED') return;
+                            this.products = [];
+                            this.isLoading = false;
                         });
                 },
 
-                updateScreenSize() {
-                    this.isScreenMax2xl = window.innerWidth <= 1440;
+                observeRail() {
+                    this.$nextTick(() => {
+                        this.railObserver?.disconnect();
+                        const rail = this.$refs.swiperContainer;
+                        if (!rail) return;
+                        const measure = () => this.canScroll = rail.scrollWidth > rail.clientWidth + 1;
+                        this.railObserver = new ResizeObserver(measure);
+                        this.railObserver.observe(rail);
+                        measure();
+                    });
                 },
 
-                swipeLeft() {
-                    const container = this.$refs.swiperContainer;
-
-                    container.scrollLeft -= this.offset;
+                scrollProducts(direction) {
+                    const rail = this.$refs.swiperContainer;
+                    if (!rail?.firstElementChild) return;
+                    const step = rail.firstElementChild.getBoundingClientRect().width + (parseFloat(getComputedStyle(rail).columnGap) || 0);
+                    const max = rail.scrollWidth - rail.clientWidth;
+                    const rtl = getComputedStyle(rail).direction === 'rtl';
+                    const current = Math.min(max, Math.abs(rail.scrollLeft));
+                    const forward = (rtl ? -direction : direction) > 0;
+                    const next = forward
+                        ? (current >= max - 1 ? 0 : Math.min(max, current + step))
+                        : (current <= 1 ? max : Math.max(0, current - step));
+                    rail.scrollTo({ left: rtl ? -next : next, behavior: 'smooth' });
                 },
 
-                swipeRight() {
-                    const container = this.$refs.swiperContainer;
-
-                    // Check if scroll reaches the end
-                    if (container.scrollLeft + container.clientWidth >= container.scrollWidth) {
-                        // Reset scroll to the beginning
-                        container.scrollLeft = 0;
-                    } else {
-                        // Scroll to the right
-                        container.scrollLeft += this.offset;
-                    }
-                },
+                swipeLeft() { this.scrollProducts(-1); },
+                swipeRight() { this.scrollProducts(1); },
             },
         });
     </script>

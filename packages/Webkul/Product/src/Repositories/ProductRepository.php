@@ -23,6 +23,8 @@ class ProductRepository extends Repository
      */
     protected $searchEngine = 'database';
 
+    protected bool $carouselQuery = false;
+
     /**
      * Create a new repository instance.
      *
@@ -240,6 +242,25 @@ class ProductRepository extends Repository
     }
 
     /**
+     * Curated storefront carousels have their own bounded limit and priority order.
+     */
+    public function getCarouselProducts(array $params = [])
+    {
+        $this->carouselQuery = true;
+
+        try {
+            return $this->searchFromDatabase($params);
+        } finally {
+            $this->carouselQuery = false;
+        }
+    }
+
+    public function incrementStorefrontViews(int $productId): void
+    {
+        $this->model->newQuery()->whereKey($productId)->toBase()->increment('storefront_views');
+    }
+
+    /**
      * Search product from database.
      *
      * @return Collection
@@ -273,11 +294,15 @@ class ProductRepository extends Repository
             $qb = $query->distinct()
                 ->select('products.*')
                 ->leftJoin('products as variants', DB::raw('COALESCE('.$prefix.'variants.parent_id, '.$prefix.'variants.id)'), '=', 'products.id')
-                ->leftJoin('product_price_indices', function ($join) {
+                ->leftJoin('product_price_indices', function ($join) use ($params) {
                     $customerGroup = $this->customerRepository->getCurrentGroup();
 
                     $join->on('products.id', '=', 'product_price_indices.product_id')
                         ->where('product_price_indices.customer_group_id', $customerGroup->id);
+
+                    if ($this->carouselQuery) {
+                        $join->where('product_price_indices.channel_id', $params['channel_id']);
+                    }
                 });
 
             if (! empty($params['category_id'])) {
@@ -475,6 +500,36 @@ class ProductRepository extends Repository
                 $qb->groupBy('products.id');
             }
 
+            if ($this->carouselQuery) {
+                $qb->orderByDesc('products.search_priority');
+
+                switch ($params['collection'] ?? 'all') {
+                    case 'discounted':
+                        $qb->where('product_price_indices.regular_min_price', '>', 0)
+                            ->whereColumn('product_price_indices.min_price', '<', 'product_price_indices.regular_min_price')
+                            ->orderByRaw('MAX(('.$prefix.'product_price_indices.regular_min_price - '.$prefix.'product_price_indices.min_price) / NULLIF('.$prefix.'product_price_indices.regular_min_price, 0)) DESC');
+                        break;
+                    case 'most_viewed':
+                        $qb->where('products.storefront_views', '>', 0)->orderByDesc('products.storefront_views');
+                        break;
+                    case 'best_selling':
+                        $sales = DB::table('order_items')
+                            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+                            ->select('order_items.product_id')
+                            ->selectRaw('SUM('.$prefix.'order_items.qty_invoiced - '.$prefix.'order_items.qty_refunded) AS quantity')
+                            ->whereNull('order_items.parent_id')
+                            ->where('orders.channel_id', $params['channel_id'])
+                            ->where('orders.status', '!=', 'canceled')
+                            ->groupBy('order_items.product_id');
+                        $qb->joinSub($sales, 'carousel_sales', fn ($join) => $join->on('carousel_sales.product_id', '=', 'products.id'))
+                            ->where('carousel_sales.quantity', '>', 0)
+                            ->orderByRaw('MAX('.$prefix.'carousel_sales.quantity) DESC');
+                        break;
+                }
+
+                return $qb->orderBy('products.id')->groupBy('products.id');
+            }
+
             /**
              * Sort collection.
              */
@@ -601,7 +656,9 @@ class ProductRepository extends Repository
      */
     public function getPerPageLimit(array $params): int
     {
-        return product_toolbar()->getLimit($params);
+        return $this->carouselQuery
+            ? max(1, min(50, (int) ($params['limit'] ?? 10)))
+            : product_toolbar()->getLimit($params);
     }
 
     /**

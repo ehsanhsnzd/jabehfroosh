@@ -44,21 +44,23 @@ class CreditPaymentController extends ZarinpalController
                 if (! $this->active || (! $this->isSandboxEnable && ! $this->merchantId)) {
                     throw new \RuntimeException('Inactive gateway');
                 }
+                $amountRial = $this->getGatewayAmount($split['gateway_amount'], $order->base_currency_code);
                 $result = $this->client->post($this->requestUrl, [
                     'merchant_id' => $this->merchantId ?: '00000000-0000-0000-0000-000000000000',
-                    'amount' => $split['gateway_amount'],
-                    'currency' => strtoupper($order->base_currency_code) === 'IRR' ? 'IRR' : 'IRT',
+                    'amount' => $amountRial,
+                    'currency' => 'IRR',
                     'description' => 'Order #'.$order->increment_id,
                     'callback_url' => route('shop.customers.account.credit.payment.callback', ['order' => $order->id, 'token' => $split['token']]),
                 ])->json();
                 if ((int) data_get($result, 'data.code') !== 100 || ! is_string(data_get($result, 'data.authority')) || ! preg_match('/^[A-Za-z0-9_-]{1,100}$/', $result['data']['authority'])) {
                     throw new \RuntimeException('Gateway rejected the payment');
                 }
-                DB::transaction(function () use ($order, $result) {
+                DB::transaction(function () use ($order, $result, $amountRial) {
                     $locked = app(OrderRepository::class)->getModel()->newQuery()->lockForUpdate()->findOrFail($order->id);
                     $split = $locked->payment->additional['credit_split'];
                     abort_unless($split['state'] === 'pending', 422);
                     $split['authority'] = $result['data']['authority'];
+                    $split['gateway_amount_rial'] = $amountRial;
                     $locked->payment->update(['additional' => ['credit_split' => $split]]);
                 });
 
@@ -89,10 +91,11 @@ class CreditPaymentController extends ZarinpalController
         }
         $code = null;
         try {
-            $checkout->complete($order->id, $split['authority'], function ($payment) use (&$code) {
+            $checkout->complete($order->id, $split['authority'], function ($payment) use (&$code, $order) {
                 $result = $this->client->post($this->verifyUrl, [
                     'merchant_id' => $this->merchantId ?: '00000000-0000-0000-0000-000000000000',
-                    'amount' => $payment['gateway_amount'], 'authority' => $payment['authority'],
+                    'amount' => $payment['gateway_amount_rial'] ?? $this->getGatewayAmount($payment['gateway_amount'], $order->base_currency_code),
+                    'authority' => $payment['authority'],
                 ])->json() ?? [];
                 $code = data_get($result, 'errors.code');
 
@@ -121,10 +124,11 @@ class CreditPaymentController extends ZarinpalController
         }
         $verifyCode = null;
         try {
-            $order = $checkout->complete($order->id, $split['authority'], function ($payment) use (&$verifyCode) {
+            $order = $checkout->complete($order->id, $split['authority'], function ($payment) use (&$verifyCode, $order) {
                 $result = $this->client->post($this->verifyUrl, [
                     'merchant_id' => $this->merchantId ?: '00000000-0000-0000-0000-000000000000',
-                    'amount' => $payment['gateway_amount'], 'authority' => $payment['authority'],
+                    'amount' => $payment['gateway_amount_rial'] ?? $this->getGatewayAmount($payment['gateway_amount'], $order->base_currency_code),
+                    'authority' => $payment['authority'],
                 ])->json() ?? [];
                 $verifyCode = data_get($result, 'errors.code');
 

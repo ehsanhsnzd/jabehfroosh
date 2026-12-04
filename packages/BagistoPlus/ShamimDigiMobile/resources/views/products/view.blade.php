@@ -290,11 +290,12 @@
             <x-shop::form
                 v-slot="{ meta, errors, handleSubmit }"
                 as="div"
+                @invalid-submit="onInvalidSubmit"
             >
                 <form
                     id="shamim-product-form"
                     ref="formData"
-                    @submit="handleSubmit($event, addToCart)"
+                    @submit="handleSubmit($event, addToCart, onInvalidSubmit)"
                 >
                     <input
                         type="hidden"
@@ -309,7 +310,7 @@
                     >
 
                     <div class="container px-[60px] max-1180:px-0">
-                        <div class="mt-12 flex gap-9 max-1180:flex-wrap max-lg:mt-0 max-sm:gap-y-4">
+                        <div class="sh-product-overview mt-12 flex gap-9 max-1180:flex-wrap max-lg:mt-0 max-sm:gap-y-4">
                             <!-- Gallery Blade Inclusion -->
                             @include('shop::products.view.gallery')
 
@@ -450,14 +451,10 @@
                                 <div class="mt-8 flex max-w-[470px] gap-4 max-sm:mt-4">
 
                                     {!! view_render_event('bagisto.shop.products.view.quantity.before', ['product' => $product]) !!}
-
                                     @if ($product->getTypeInstance()->showQuantityBox())
-                                        <x-shop::quantity-changer
-                                            name="quantity"
-                                            value="1"
-                                            class="gap-x-4 rounded-xl px-7 py-4 max-md:py-3 max-sm:gap-x-5 max-sm:rounded-lg max-sm:px-4 max-sm:py-1.5"
-                                        />
+                                        <div id="sh-desktop-product-quantity"></div>
                                     @endif
+
 
                                     {!! view_render_event('bagisto.shop.products.view.quantity.after', ['product' => $product]) !!}
 
@@ -535,6 +532,42 @@
                             </div>
                         </div>
                     </div>
+                    @if (! $isCatalogInquiry && core()->getConfigData('sales.checkout.shopping_cart.cart_page'))
+                        <aside class="sh-digi-product-bottom-bar" aria-label="افزودن محصول به سبد خرید">
+                            <div class="sh-digi-product-bottom-bar__price">
+                                @if ($discountPercent)
+                                    <span class="sh-digi-product-bottom-bar__discount">        {{ persian_number($discountPercent) }}٪
+                </span>
+                                @endif
+
+                                <div class="sh-digi-product-bottom-bar__price-html">
+                                    {!! $product->getTypeInstance()->getPriceHtml() !!}
+                                </div>
+                            </div>
+
+                            @if ($product->getTypeInstance()->showQuantityBox())
+                                <div id="sh-mobile-product-quantity" class="sh-digi-product-bottom-bar__quantity-slot"></div>
+                            @endif
+
+                            <x-shop::products.cart-link :product-id="$product->id">
+                                <button
+                                    type="submit"
+                                    form="shamim-product-form"
+                                    class="sh-digi-product-bottom-bar__submit"
+                                    @click="is_buy_now=0"
+                                    :disabled="{{ $product->isSaleable(1) ? 'false' : 'true' }} || isStoring.addToCart || isStoring.buyNow"
+                                >
+                                    افزودن به سبد خرید
+                                </button>
+                            </x-shop::products.cart-link>
+                        </aside>
+
+                    @endif
+                    @if (! $isCatalogInquiry && $product->getTypeInstance()->showQuantityBox())
+                        <teleport v-if="purchaseTargetsReady" :to="isMobilePurchase && {{ core()->getConfigData('sales.checkout.shopping_cart.cart_page') ? 'true' : 'false' }} ? '#sh-mobile-product-quantity' : '#sh-desktop-product-quantity'">
+                            <x-shop::quantity-changer name="quantity" value="1" class="sh-product-purchase-quantity" />
+                        </teleport>
+                    @endif
                 </form>
             </x-shop::form>
         </script>
@@ -553,6 +586,10 @@
 
                         is_buy_now: 0,
 
+                        purchaseTargetsReady: false,
+
+                        isMobilePurchase: window.matchMedia('(max-width: 980px)').matches,
+
                         isStoring: {
                             addToCart: false,
 
@@ -561,7 +598,34 @@
                     }
                 },
 
+                mounted() {
+                    this.purchaseMedia = window.matchMedia('(max-width: 980px)');
+                    this.updatePurchaseLayout = event => this.isMobilePurchase = event.matches;
+                    this.purchaseMedia.addEventListener('change', this.updatePurchaseLayout);
+                    this.purchaseTargetsReady = true;
+                    const bar = this.$refs.formData.querySelector('.sh-digi-product-bottom-bar');
+                    if (bar) {
+                        this.barObserver = new ResizeObserver(() => {
+                            document.body.style.setProperty('--sh-product-bar-height', `${bar.getBoundingClientRect().height}px`);
+                        });
+                        this.barObserver.observe(bar);
+                    }
+                    @if (! \BagistoPlus\Visual\Facades\ThemeEditor::inDesignMode() && ! \BagistoPlus\Visual\Facades\ThemeEditor::inPreviewMode())
+                    this.$axios.post('{{ route('shop.api.products.view', $product->id) }}').catch(() => {});
+                    @endif
+                },
+
+                beforeUnmount() {
+                    this.barObserver?.disconnect();
+                    this.purchaseMedia?.removeEventListener('change', this.updatePurchaseLayout);
+                    document.body.style.removeProperty('--sh-product-bar-height');
+                },
+
                 methods: {
+                    onInvalidSubmit({ errors }) {
+                        const message = Object.values(errors).find(Boolean);
+                        if (message) this.$emitter.emit('add-flash', { type: 'error', message });
+                    },
                     addToCart(params) {
                         const operation = this.is_buy_now ? 'buyNow' : 'addToCart';
 
@@ -769,30 +833,6 @@
     @endPushOnce
 
     @if (! $isCatalogInquiry && core()->getConfigData('sales.checkout.shopping_cart.cart_page'))
-        <aside class="sh-digi-product-bottom-bar" aria-label="افزودن محصول به سبد خرید">
-            <div class="sh-digi-product-bottom-bar__price">
-                @if ($discountPercent)
-                    <span class="sh-digi-product-bottom-bar__discount">        {{ persian_number($discountPercent) }}٪
-</span>
-                @endif
-
-                <div class="sh-digi-product-bottom-bar__price-html">
-                    {!! $product->getTypeInstance()->getPriceHtml() !!}
-                </div>
-            </div>
-
-            <x-shop::products.cart-link :product-id="$product->id">
-                <button
-                    type="submit"
-                    form="shamim-product-form"
-                    class="sh-digi-product-bottom-bar__submit"
-                    @disabled(! $product->isSaleable(1))
-                >
-                    افزودن به سبد خرید
-                </button>
-            </x-shop::products.cart-link>
-        </aside>
-
         @pushOnce('scripts')
             <script>
                 document.body.classList.add('shamim-product-page');

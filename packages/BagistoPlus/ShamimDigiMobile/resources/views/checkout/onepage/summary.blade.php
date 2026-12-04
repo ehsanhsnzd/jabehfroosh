@@ -6,11 +6,11 @@
 
 <!-- Cart Items -->
 <div class="mt-10 grid border-b max-md:mt-3 max-sm:mt-0">
-    <div v-for="item in cart.items" class="flex gap-x-4 pb-5 max-md:gap-x-3 max-md:pb-4">
+    <div v-for="item in cart.items" class="sh-checkout-summary-item flex gap-x-4 pb-5 max-md:gap-x-3 max-md:pb-4">
         {!! view_render_event('bagisto.shop.checkout.onepage.summary.item_image.before') !!}
 
         <img
-            class="h-[90px] max-h-[90px] w-[90px] max-w-[90px] rounded-xl max-md:h-20 max-md:max-h-20 max-md:max-w-20 max-md:rounded-lg"
+            class="shrink-0 object-contain h-[90px] max-h-[90px] w-[90px] max-w-[90px] rounded-xl max-md:h-20 max-md:max-h-20 max-md:max-w-20 max-md:rounded-lg"
             :src="item.base_image.small_image_url"
             :alt="item.name"
             width="110"
@@ -19,42 +19,41 @@
 
         {!! view_render_event('bagisto.shop.checkout.onepage.summary.item_image.after') !!}
 
-        <div>
+        <div class="min-w-0 flex-1">
             {!! view_render_event('bagisto.shop.checkout.onepage.summary.item_name.before') !!}
 
             <p class="text-base text-navyBlue max-md:text-sm max-md:font-medium">
                 @{{ item.name }}
             </p>
 
-            <p class="mt-1 text-sm font-bold text-[#7e3fa1] max-md:text-xs">
-                @{{ item.unit_price_label }}
-            </p>
-
             {!! view_render_event('bagisto.shop.checkout.onepage.summary.item_name.after') !!}
 
-            <p v-if="item.packaging_size" class="mt-1 text-sm font-semibold text-primary">
-                @{{ item.packaging_count }} بسته × @{{ item.packaging_size }} عدد = @{{ item.quantity }} عدد کل
-            </p>
-
-            <p class="mt-2.5 flex flex-col text-lg font-medium max-md:mt-1 max-md:text-base max-md:font-normal max-sm:text-sm">
-                <template v-if="displayTax.prices == 'including_tax'">
-                    @lang('shop::app.checkout.onepage.summary.price_&_qty', ['price' => '@{{ item.formatted_packaging_price_incl_tax ?? item.formatted_price_incl_tax }}', 'qty' => '@{{ item.packaging_count ?? item.quantity }}'])
-                </template>
-
-                <template v-else-if="displayTax.prices == 'both'">
-                    @lang('shop::app.checkout.onepage.summary.price_&_qty', ['price' => '@{{ item.formatted_packaging_price_incl_tax ?? item.formatted_price_incl_tax }}', 'qty' => '@{{ item.packaging_count ?? item.quantity }}'])
-
-                    <span class="text-xs font-normal">
-                        @lang('shop::app.checkout.onepage.summary.excl-tax')
-
-                        <span class="font-medium">@{{ item.formatted_total }}</span>
+            <div class="mt-2 grid gap-1 text-sm max-sm:text-xs">
+                <p class="sh-checkout-unit-price font-bold text-[#7e3fa1]">
+                    @{{ item.unit_price_label }}:
+                    <span>@{{ ['including_tax', 'both'].includes(displayTax.prices) ? item.formatted_price_incl_tax : item.formatted_price }}</span>
+                    <span v-if="displayTax.prices === 'both'" class="block font-normal text-on-background/70">
+                        @lang('shop::app.checkout.onepage.summary.excl-tax') @{{ item.formatted_price }}
                     </span>
-                </template>
+                </p>
 
-                <template v-else>
-                    @lang('shop::app.checkout.onepage.summary.price_&_qty', ['price' => '@{{ item.formatted_packaging_price ?? item.formatted_price }}', 'qty' => '@{{ item.packaging_count ?? item.quantity }}'])
-                </template>
-            </p>
+                <p class="sh-checkout-item-quantity">
+                    @lang('shop::app.checkout.cart.index.quantity'):
+                    <span>@{{ Number(item.quantity).toLocaleString('fa-IR') }} @{{ item.sale_unit }}</span>
+                </p>
+
+                <p v-if="item.packaging_size" class="text-primary">
+                    @{{ Number(item.packaging_count).toLocaleString('fa-IR') }} بسته × @{{ Number(item.packaging_size).toLocaleString('fa-IR') }} عدد
+                </p>
+
+                <p class="sh-checkout-item-total font-semibold">
+                    @lang('shop::app.checkout.cart.index.total'):
+                    <span>@{{ ['including_tax', 'both'].includes(displayTax.prices) ? item.formatted_total_incl_tax : item.formatted_total }}</span>
+                    <span v-if="displayTax.prices === 'both'" class="block text-xs font-normal text-on-background/70">
+                        @lang('shop::app.checkout.onepage.summary.excl-tax') @{{ item.formatted_total }}
+                    </span>
+                </p>
+            </div>
         </div>
     </div>
 </div>

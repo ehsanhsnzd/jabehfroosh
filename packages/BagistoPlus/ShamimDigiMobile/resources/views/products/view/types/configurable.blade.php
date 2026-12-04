@@ -75,6 +75,7 @@
                                             type="radio"
                                             :name="'super_attribute[' + attribute.id + ']'"
                                             :value="option.id"
+                                            v-model="attribute.selectedValue"
                                             v-slot="{ field }"
                                             rules="required"
                                             :label="attribute.label"
@@ -185,14 +186,7 @@
                         </div>
                     </template>
 
-                    <v-error-message
-                        :name="'super_attribute[' + attribute.id + ']'"
-                        v-slot="{ message }"
-                    >
-                        <p class="mt-1 text-xs italic text-danger">
-                            @{{ message }}
-                        </p>
-                    </v-error-message>
+
                 </div>
             </div>
         </script>
@@ -243,9 +237,16 @@
 
                         this.childAttributes.unshift(attribute);
                     }
+
+                    this.$nextTick(() => this.selectFirstAvailable(this.childAttributes[0]));
                 },
 
                 methods: {
+                    selectFirstAvailable(attribute) {
+                        const option = attribute?.options.find(option => option.id && option.allowedProducts?.length);
+                        if (option) this.configure(attribute, option.id);
+                    },
+
                     configure(attribute, optionId) {
                         this.possibleOptionVariant = this.getPossibleOptionVariant(attribute, optionId);
 
@@ -260,6 +261,8 @@
                                 this.fillAttributeOptions(attribute.nextAttribute);
 
                                 this.resetChildAttributes(attribute.nextAttribute);
+
+                                this.selectFirstAvailable(attribute.nextAttribute);
                             } else {
                                 this.selectedOptionVariant = this.possibleOptionVariant;
                             }
@@ -349,35 +352,19 @@
                     reloadPrice() {
                         let selectedOptionCount = this.childAttributes.filter(attribute => attribute.selectedValue).length;
 
-                        let finalPrice = document.querySelector('.final-price');
-
-                        let regularPrice = document.querySelector('.regular-price');
-
-                        let configVariant = this.config.variant_prices[this.possibleOptionVariant];
-
-                        if (this.childAttributes.length == selectedOptionCount) {
-                            document.querySelector('.price-label').style.display = 'none';
-
-                            if (parseInt(configVariant.regular.price) > parseInt(configVariant.final.price)) {
-                                regularPrice.style.display = 'block';
-
-                                finalPrice.innerHTML = configVariant.final.formatted_price;
-
-                                regularPrice.innerHTML = configVariant.regular.formatted_price;
-                            } else {
-                                finalPrice.innerHTML = configVariant.regular.formatted_price;
-
-                                regularPrice.style.display = 'none';
-                            }
-
-                            this.$emitter.emit('configurable-variant-selected-event', this.possibleOptionVariant);
-                        } else {
-                            document.querySelector('.price-label').style.display = 'inline-block';
-
-                            finalPrice.innerHTML = this.config.regular.formatted_price;
-
-                            this.$emitter.emit('configurable-variant-selected-event', 0);
-                        }
+                        const scope = this.$el.closest('form');
+                        const configVariant = this.config.variant_prices[this.possibleOptionVariant];
+                        const complete = this.childAttributes.length === selectedOptionCount && configVariant;
+                        scope.querySelectorAll('.price-label').forEach(label => label.style.display = complete ? 'none' : 'inline-block');
+                        scope.querySelectorAll('.final-price').forEach(price => {
+                            price.innerHTML = complete ? configVariant.final.formatted_price : this.config.regular.formatted_price;
+                        });
+                        scope.querySelectorAll('.regular-price').forEach(price => {
+                            const discounted = complete && parseFloat(configVariant.regular.price) > parseFloat(configVariant.final.price);
+                            price.style.display = discounted ? 'block' : 'none';
+                            if (discounted) price.innerHTML = configVariant.regular.formatted_price;
+                        });
+                        this.$emitter.emit('configurable-variant-selected-event', complete ? this.possibleOptionVariant : 0);
                     },
 
                     reloadImages() {
@@ -398,7 +385,8 @@
                         });
 
                         if (galleryImages.length) {
-                            this.$parent.$parent.$refs.gallery.media.images = [...galleryImages];
+                            const gallery = this.$parent.$parent.$refs.gallery;
+                            if (gallery?.media) gallery.media.images = [...galleryImages];
                         }
 
                         this.$emitter.emit('configurable-variant-update-images-event', galleryImages);

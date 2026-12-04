@@ -141,10 +141,8 @@ class ZarinpalController extends Controller
         $userEmail = $shippingAddress?->email ?: ($cart->customer_email ?: null);
         $userPhone = $shippingAddress?->phone;
 
-        // Currency handling (IRR vs IRT)
-        $cartCurrency = strtoupper($cart->base_currency_code ?? core()->getBaseCurrencyCode() ?? 'IRR');
-        $currency = in_array($cartCurrency, ['IRT', 'TOMAN']) ? 'IRT' : 'IRR';
-        $amount = $this->getGatewayAmount($cart->base_grand_total);
+        // Send both payment requests and verification amounts in rials.
+        $amount = $this->getGatewayAmount($cart->base_grand_total, $cart->base_currency_code);
 
         // Merchant ID handling
         $merchantId = $this->merchantId;
@@ -163,7 +161,7 @@ class ZarinpalController extends Controller
         $sendDataForGetAuthorityCode = [
             'merchant_id' => $merchantId,
             'amount' => $amount,
-            'currency' => $currency,
+            'currency' => 'IRR',
             'callback_url' => $this->callbackUrl,
             'description' => $description,
             'metadata' => (object) $metadata,
@@ -288,7 +286,8 @@ class ZarinpalController extends Controller
                     'fee_type' => $verifyTransaction['data']['fee_type'] ?? 'Merchant',
                     'fee' => (int) ($verifyTransaction['data']['fee'] ?? 0),
                     'order_id' => $order->id,
-                    'amount' => $this->getGatewayAmount($cart->base_grand_total),
+                    // Accounting records retain the order's base currency.
+                    'amount' => (int) round((float) $cart->base_grand_total),
                     'status' => 'success',
                 ];
 
@@ -351,7 +350,7 @@ class ZarinpalController extends Controller
 
         $sendDataForVerify = [
             'merchant_id' => $merchantId,
-            'amount' => $this->getGatewayAmount($cart->base_grand_total),
+            'amount' => $this->getGatewayAmount($cart->base_grand_total, $cart->base_currency_code),
             'authority' => $authorityCode,
         ];
 
@@ -451,7 +450,7 @@ class ZarinpalController extends Controller
     {
         if ($authority && session()->has('zarinpal_payment_'.$authority)) {
             $data = session('zarinpal_payment_'.$authority);
-            if ($data['cart_id'] == $cart->id && (int) $data['amount'] === $this->getGatewayAmount($cart->base_grand_total)) {
+            if ($data['cart_id'] == $cart->id && (int) $data['amount'] === $this->getGatewayAmount($cart->base_grand_total, $cart->base_currency_code)) {
                 return true;
             }
         }
@@ -462,7 +461,7 @@ class ZarinpalController extends Controller
         }
 
         $description = mb_substr('خرید سفارش #'.$cart->id.($userEmail ? ' ('.$userEmail.')' : ''), 0, 250);
-        $amount = $this->getGatewayAmount($cart->base_grand_total);
+        $amount = $this->getGatewayAmount($cart->base_grand_total, $cart->base_currency_code);
         $getHashed = Session::get($userEmail);
 
         if (! $getHashed) {
@@ -521,8 +520,14 @@ class ZarinpalController extends Controller
             : config("payment_methods.zarinpal.{$key}");
     }
 
-    protected function getGatewayAmount(float|int|string $amount): int
+    protected function getGatewayAmount(float|int|string $amount, string $currency): int
     {
-        return (int) round((float) $amount);
+        $factor = match (strtoupper(trim($currency))) {
+            'IRR' => 1,
+            'TMN', 'IRT', 'TOMAN' => 10,
+            default => throw new \InvalidArgumentException('Unsupported Zarinpal payment currency.'),
+        };
+
+        return (int) round((float) $amount * $factor);
     }
 }
