@@ -49,14 +49,14 @@
             id="v-search-template"
         >
             <div class="sh-catalog-listing container px-[60px] max-lg:px-8 max-sm:px-4">
-                <div class="flex items-start gap-10 max-lg:gap-5 max-md:flex-col max-md:gap-0 md:mt-10">
+                <div class="sh-catalog-columns">
                     <!-- Product Listing Filters -->
                     @include('shop::categories.filters')
 
                     <!-- Product Listing Container -->
-                    <div class="flex-1">
+                    <div class="sh-catalog-results min-w-0">
                         <!-- Desktop Product Listing Toolbar -->
-                        <div class="max-md:hidden">
+                        <div v-if="!isMobile">
                             @include('shop::categories.toolbar')
                         </div>
 
@@ -103,7 +103,7 @@
                         <div v-else>
                             <!-- Product Card Shimmer Effect -->
                             <template v-if="isLoading">
-                                <div class="mt-8 grid grid-cols-3 gap-8 max-1060:grid-cols-2 max-sm:grid-cols-2 max-md:gap-x-4 max-sm:mt-5 max-sm:gap-x-2 max-sm:gap-y-3">
+                                <div class="mt-8 sh-catalog-product-grid grid gap-8 max-md:gap-x-4 max-sm:mt-5 max-sm:gap-x-2 max-sm:gap-y-3">
                                     <x-shop::shimmer.products.cards.grid count="12" />
                                 </div>
                             </template>
@@ -111,7 +111,7 @@
                             <!-- Product Card Listing -->
                             <template v-else>
                                 <template v-if="products.length">
-                                    <div class="mt-8 grid grid-cols-3 gap-8 max-1060:grid-cols-2 max-sm:grid-cols-2 max-md:mt-5 max-md:gap-x-4 max-md:gap-y-5 max-sm:gap-x-2 max-sm:gap-y-3">
+                                    <div class="mt-8 sh-catalog-product-grid grid gap-8 max-md:mt-5 max-md:gap-x-4 max-md:gap-y-5 max-sm:gap-x-2 max-sm:gap-y-3">
                                         <x-shop::products.card
                                             ::mode="'grid'"
                                             v-for="product in products"
@@ -159,7 +159,7 @@
 
                 data() {
                     return {
-                        isMobile: window.innerWidth <= 767,
+                        isMobile: document.body.clientWidth <= 732,
 
                         isLoading: true,
 
@@ -205,6 +205,17 @@
                     queryString() {
                         window.history.pushState({}, '', '?' + this.queryString);
                     },
+                },
+
+                mounted() {
+                    this.listingObserver = new ResizeObserver(entries => {
+                        this.isMobile = entries[0].contentRect.width <= 700;
+                    });
+                    this.listingObserver.observe(this.$el);
+                },
+
+                beforeUnmount() {
+                    this.listingObserver?.disconnect();
                 },
 
                 methods: {

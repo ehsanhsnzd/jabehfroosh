@@ -7,11 +7,8 @@
         type="text/x-template"
         id="v-product-gallery-template"
     >
-        <div>
-            <!-- Desktop Gallery -->
-            @include('shop::products.view.gallery.desktop')
-
-            <!-- Mobile Gallery -->
+        <div class="sh-product-gallery">
+            <!-- Gallery sized to the storefront column at every viewport. -->
             @include('shop::products.view.gallery.mobile')
 
             <!-- Gallery Images Zoomer -->
@@ -31,7 +28,7 @@
                 return {
                     isImageZooming: false,
 
-                    isMediaLoading: true,
+                    isMediaLoading: false,
 
                     media: {
                         images: @json(product_image()->getGalleryImages($product)),

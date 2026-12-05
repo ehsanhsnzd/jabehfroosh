@@ -1,8 +1,8 @@
-<div v-if="isMediaLoading" class="overflow-hidden 1180:hidden">
-    <div class="shimmer aspect-square max-h-screen w-screen bg-surface-alt"></div>
+<div v-if="isMediaLoading" class="sh-product-gallery-viewport overflow-hidden">
+    <div class="shimmer aspect-square w-full bg-surface-alt"></div>
 </div>
 
-<div v-else class="scrollbar-hide flex w-screen gap-8 overflow-auto max-sm:gap-5 1180:hidden">
+<div v-else class="sh-product-gallery-viewport">
     <v-product-carousel :options="[
         ...media.images,
         ...media.videos
@@ -19,11 +19,11 @@
         <div class="relative m-auto flex w-full overflow-hidden">
             <!-- Slider -->
             <div
-                class="inline-flex translate-x-0 cursor-pointer transition-transform duration-700 ease-out will-change-transform"
+                class="sh-product-gallery-strip translate-x-0 cursor-pointer transition-transform duration-700 ease-out will-change-transform"
                 ref="sliderContainer"
             >
                 <div
-                    class="grid max-h-screen w-screen content-center bg-cover bg-no-repeat"
+                    class="sh-product-gallery-slide grid content-center bg-cover bg-no-repeat"
                     v-for="(media, index) in options"
                     ref="slide"
                 >
@@ -45,7 +45,7 @@
                         <img
                             class="aspect-square max-h-full w-full max-w-full select-none object-contain transition-transform duration-300 ease-in-out"
                             :src="media.original_image_url"
-                            style="width: min(94vw, 620px); margin-inline: auto;"
+                            style="width: 100%; max-width: 620px; margin-inline: auto;"
                             alt="{{ $product->name }}"
                         />
                     </template>
@@ -87,7 +87,7 @@
                     autoPlayInterval: null,
                     direction: 'ltr',
                     startFrom: 1,
-                    viewportWidth: window.innerWidth,
+                    viewportWidth: 0,
                 };
             },
 
@@ -103,23 +103,31 @@
 
                 this.init();
 
-                window.addEventListener('resize', this.onResize);
+                this.galleryObserver = new ResizeObserver(this.onResize);
+                this.galleryObserver.observe(this.$el);
+                this.onResize();
+            },
+
+            beforeUnmount() {
+                this.galleryObserver?.disconnect();
+                cancelAnimationFrame(this.animationID);
+                clearInterval(this.autoPlayInterval);
+                this.slides.forEach(slide => {
+                    slide.removeEventListener('touchstart', this.handleDragStart);
+                    slide.removeEventListener('touchend', this.handleDragEnd);
+                    slide.removeEventListener('touchmove', this.handleDrag);
+                });
             },
 
             watch: {
                 options: function() {
-                    this.slider = this.$refs.sliderContainer;
-
-                    if (
-                        this.$refs.slide &&
-                        typeof this.$refs.slide[Symbol.iterator] === 'function'
-                    ) {
-                        this.slides = Array.from(this.$refs.slide);
-                    }
-
-                    this.resetIndex();
-
-                    this.init();
+                    this.$nextTick(() => {
+                        this.slider = this.$refs.sliderContainer;
+                        this.slides = Array.from(this.$refs.slide ?? []);
+                        this.resetIndex();
+                        this.init();
+                        this.onResize();
+                    });
                 }
             },
 
@@ -240,7 +248,7 @@
                 },
 
                 onResize() {
-                    this.viewportWidth = window.innerWidth;
+                    this.viewportWidth = this.$el.getBoundingClientRect().width;
                     this.setPositionByIndex();
                 },
             },
